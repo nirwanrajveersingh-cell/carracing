@@ -1,0 +1,7 @@
+{
+  "appId": "com.ridgebackrun.game",
+  "appName": "Ridgeback Run",
+  "webDir": "www",
+  "backgroundColor": "#0d1015",
+  "android": { "allowMixedContent": false }
+}

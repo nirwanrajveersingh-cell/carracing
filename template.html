@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ridgeback Run</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+:root{
+  --asphalt:#1b1f26; --chalk:#efe9d8; --amber:#f0b429; --ember:#e4572e; --tarn:#2e86ab; --dim:rgba(239,233,216,.62);
+  --font:"Bahnschrift","Roboto Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1015;color:var(--chalk);font-family:var(--font)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* Menu */
+#menu{position:fixed;inset:0;display:flex;align-items:flex-end;padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));
+  background:linear-gradient(90deg,rgba(13,16,21,.88) 0%,rgba(13,16,21,.55) 45%,rgba(13,16,21,0) 75%)}
+.panel{width:min(440px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(40px,9vh,72px);line-height:.92;margin:0;letter-spacing:-.01em;font-weight:700}
+h1 small{display:block;font-size:.3em;font-weight:400;color:var(--dim);letter-spacing:0;margin-top:10px;line-height:1.3}
+.group label{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:11px 8px;background:rgba(239,233,216,.07);border:1px solid rgba(239,233,216,.22);border-radius:6px;font-size:16px;text-align:left}
+.seg button.on{background:var(--chalk);color:var(--asphalt);border-color:var(--chalk);font-weight:700}
+.seg button i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim);margin:3px 0}
+.row span{width:78px}.row i{flex:1;height:5px;background:rgba(239,233,216,.14);border-radius:3px;overflow:hidden}.row b{display:block;height:100%;background:var(--amber)}
+#go{padding:15px;border:0;border-radius:6px;background:var(--amber);color:var(--asphalt);font-size:20px;font-weight:700}
+#go:active{background:#ffd166}
+.foot{font-size:12px;color:var(--dim);line-height:1.4}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#hud>*{pointer-events:none}
+#topL{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}
+#topL #spd{font-size:clamp(46px,11vh,84px);opacity:1;font-weight:700;line-height:.9;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+#topL div{font-size:13px;color:var(--chalk);opacity:.8}
+#topR{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));text-align:right;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+#time{font-size:clamp(24px,5vh,36px);font-weight:700;font-variant-numeric:tabular-nums}
+#pos{font-size:15px;opacity:.9}
+#route{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));width:min(34vw,360px);text-align:center;font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#route .track{height:5px;background:rgba(239,233,216,.25);border-radius:3px;margin-top:6px;overflow:hidden}
+#bar{height:100%;width:0;background:var(--amber)}
+#stage{font-weight:700;font-size:15px}
+#big{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:clamp(70px,22vh,170px);font-weight:700;text-shadow:0 4px 30px rgba(0,0,0,.5)}
+#pause,#mute{position:absolute;pointer-events:auto!important;padding:7px 12px;background:rgba(13,16,21,.55);border:1px solid rgba(239,233,216,.3);border-radius:6px;font-size:13px}
+#pause{right:max(16px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 78px)}
+
+/* Touch controls */
+#touch{display:none}
+@media (pointer:coarse){
+  #touch{display:block}
+}
+#steer{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:min(42vw,340px);height:84px;border-radius:42px;background:rgba(13,16,21,.45);border:1px solid rgba(239,233,216,.3);pointer-events:auto!important}
+#steer::before{content:"";position:absolute;left:50%;top:14px;bottom:14px;width:2px;background:rgba(239,233,216,.25)}
+#knob{position:absolute;left:calc(50% - 28px);top:14px;width:56px;height:56px;border-radius:50%;background:var(--chalk);opacity:.9}
+.pad{position:absolute;pointer-events:auto!important;border-radius:14px;background:rgba(13,16,21,.5);border:1px solid rgba(239,233,216,.35);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.pad.down{background:var(--chalk);color:var(--asphalt)}
+#bGas{right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:116px;height:132px;background:rgba(240,180,41,.35)}
+#bGas.down{background:var(--amber)}
+#bBrake{right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:max(18px,env(safe-area-inset-bottom));width:96px;height:84px}
+#bHand{right:calc(max(18px,env(safe-area-inset-right)) + 128px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 96px);width:96px;height:44px;font-size:14px}
+
+/* Result */
+#result{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,16,21,.7)}
+#result .card{width:min(420px,90vw);padding:26px;background:var(--asphalt);border:1px solid rgba(239,233,216,.25);border-radius:8px;display:flex;flex-direction:column;gap:10px}
+#rtitle{font-size:34px;font-weight:700;line-height:1}
+#rtime{font-size:56px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1}
+#rnote{color:var(--dim);font-size:15px;margin-bottom:6px}
+.btns{display:flex;gap:8px}.btns button{flex:1;padding:13px;border-radius:6px;border:1px solid rgba(239,233,216,.3);background:transparent;font-size:16px}
+#again{background:var(--amber)!important;color:var(--asphalt);border:0!important;font-weight:700}
+@media (max-height:420px){h1{font-size:34px}.panel{gap:8px}#go{padding:10px}.foot{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="menu">
+  <div class="panel">
+    <h1>Ridgeback Run<small>A 9&nbsp;km descent from the tarn to the harbour, in four stages.</small></h1>
+    <div class="group"><label>Mode</label>
+      <div class="seg" id="modes">
+        <button data-v="race" class="on">Race</button><button data-v="trial">Time trial</button><button data-v="free">Free drive</button>
+      </div></div>
+    <div class="group"><label>Car</label>
+      <div class="seg" id="cars">
+        <button data-v="0" class="on"><i style="background:#e4572e"></i>Ember</button>
+        <button data-v="1"><i style="background:#2e86ab"></i>Gale</button>
+        <button data-v="2"><i style="background:#7cb518"></i>Moss</button>
+      </div>
+      <div id="stats" style="margin-top:8px"></div></div>
+    <button id="go">Start engine</button>
+    <div class="foot">Keys: W/S or arrows to drive, A/D to steer, Space for handbrake, Esc for menu. Gamepads work too. On a phone, drag the wheel strip and use the pedals.</div>
+    </div>
+  <button id="mute" style="position:fixed;right:max(16px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))">Sound on</button>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topL"><div id="spd">0</div><div>km/h</div></div>
+  <div id="route"><div id="stage">Tarn Shore</div><div class="track"><div id="bar"></div></div><div id="km" style="opacity:.8;margin-top:4px"></div></div>
+  <div id="topR"><div id="time">0:00.00</div><div id="pos"></div></div>
+  <button id="pause">Menu</button>
+  <div id="big"></div>
+  <div id="touch">
+    <div id="steer"><div id="knob"></div></div>
+    <div class="pad" id="bBrake">Brake</div>
+    <div class="pad" id="bHand">Drift</div>
+    <div class="pad" id="bGas">Gas</div>
+  </div>
+</div>
+
+<div id="result" class="hidden">
+  <div class="card">
+    <div id="rtitle"></div><div id="rtime"></div><div id="rnote"></div>
+    <div class="btns"><button id="home">Menu</button><button id="again">Drive again</button></div>
+  </div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>/*__GAME__*/</script>
+</body>
+</html>
